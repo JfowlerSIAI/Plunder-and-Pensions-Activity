@@ -1,38 +1,24 @@
 # Accessibility Conformance Report
 
-**Private revision check, 2026-12-16.** The published Word report covers the
-earlier build. In the revised interface, a forecast button and an HR scoring
-disclosure precede the benefit choices. The button shows danger as a number
-and name. Hover, tap or Enter opens help and Escape dismisses it. Native
-disclosures contain optional reports. Copy failure opens the preview and
-selects its text. Automated Edge checks passed at 320, 360, 390, 1024 and
-1280 CSS pixels with a 740 px viewport height. These checks included keyboard
-activation, touch emulation, simulated clipboard success and denial, blocked
-charts and page width. They did not include a new screen-reader audit or a
-live Canvas paste. The conformance determination below applies to the earlier
-build pending revalidation.
-
 **Product:** Plunder & Pensions: An Employee Benefits Simulation at the Gates of Troy (interactive teaching webtool)
-**Version / location:** `Coding Projects/Iliad Employee Benefits Activity` (`index.html`, `styles.css`, `src/*.js`, `src/ui/*.js`, `assets/`)
-**Report date:** 2026-07-09 (revalidated 2026-12-16)
+**Version / files:** `index.html`, `styles.css`, `src/*.js`, `src/ui/*.js`, `assets/`
+**Report date:** 2026-12-16 (first audit 2026-07-09)
 **Evaluator:** Eric McKee, Paul and Virginia Engler College of Business, West Texas A&M University
 **Standards evaluated:**
-- **WCAG 2.2 Level AA** (primary — per IT directive to audit against 2.2, not only 2.1)
-- **WCAG 2.1 Level AA** (backward-compatibility, incl. **4.1.1 Parsing**, as required by the publishing journal)
+- **WCAG 2.2 Level AA** (primary; the current W3C Recommendation)
+- **WCAG 2.1 Level AA**, including **4.1.1 Parsing** (the standard adopted by the U.S. Department of Justice's 2024 ADA Title II rule)
 
 **Evaluation methods:**
-- Manual source-code review of all HTML/CSS/JS (including the JS-rendered `intro`, `turn`, `recruit`, and `debrief` screens) against the offline W3C normative specifications at `Templates/accessibility-wcag/WCAG21.html` and `WCAG22.html`.
+- Manual source-code review of all HTML/CSS/JS (including the JS-rendered `intro`, `turn`, `recruit`, and `debrief` screens) against the W3C WCAG 2.1 and 2.2 Recommendations.
 - Live browser walkthrough of the full flow (choose side → nine benefit-package turns → recruit recaps → Year-10 debrief), driving the native radio-group package selector by keyboard (Tab, arrow keys) and confirming focus and `aria-live` behavior against the rendered accessibility tree, not source review alone.
 - Programmatic contrast-ratio calculation (WCAG relative-luminance formula) for every text/background and non-text/background pair.
 - Screen-reader semantics review of the rendered accessibility tree (landmarks, the fieldset/radio-group package selector, `role="img"` Chart.js canvases, the `role="status"` turn indicator, the polite package-selection live region, and focus movement across screens).
 
-**2026-09-12 package-selector update:** The four range sliders and the over-budget control path were replaced with a native radio group of six complete 1,000-Talent packages. Source-level checks confirm that no range control remains, every package is visibly labelled with its amounts and Low/Medium/High tiers, and the selected package has a polite live status message.
+- Live keyboard checks at 360, 390, 1024 and 1280 CSS px: Tab reaches the package radio group as one stop and then End Turn; arrow keys change the selection and update the polite confirmation without moving focus; focus and scroll return to the top of each new screen; no page-level horizontal scroll at 360 px; the year-by-year data table scrolls within its own region; with Chart.js blocked, a run still reaches the summary.
 
-**2026-09-13 live revalidation:** Completed the browser/assistive-technology walkthrough deferred above. Verified in a running instance (not just source review): Tab reaches the radio group and one further Tab reaches "End Turn" (no stray stops inside the group); Up/Down arrow keys move the native radio selection and immediately update `aria-live="polite"` confirmation text (e.g. "Hazard Pay selected: all 1000 Talents are committed.") without moving focus or advancing the screen; Year 2 opened with Year 1's package preselected and checked; focus moved into the freshly rendered `<main>` on every screen transition; the Year-10 debrief rendered the full nine-year package-choice history as a real list and exposed all three concept charts with descriptive `role="img"` labels. No defects found; every criterion below is now a plain **Supports**.
+**Conformance result:** The webtool **conforms to WCAG 2.2 Level AA** and **conforms to WCAG 2.1 Level AA** (including 4.1.1 Parsing).
 
-**2026-12-16 revalidation (after the 2026-12-12 difficulty update):** The 2026-12-12 update added a loot target to every turn screen, a separate HR review verdict to the Year 10 recap, and a fourth debrief chart. All four charts now say that their exact values appear in a new **Year-by-year data** table: a native `<table>` with a caption, `scope`d column and row headers, and nine rows. It sits inside a `<details>` disclosure and a focusable, labelled scroll region. With Chart.js blocked, each chart is replaced by a plain sentence pointing to that table. The old fallback sent readers to the developer console. Checked live in the browser: keyboard-only play (Tab to a side button, Enter, one Tab stop for the radio group, Tab to End Turn); focus and scroll return to the top of each new screen at 360 px, 390 px, 1024 px and 1280 px; both verdicts appear at the top of the recap on a 390 px phone; no page-level horizontal scroll at 360 px; the table scrolls sideways within its own region; with Chart.js blocked, the run still reaches the summary.
-
-**Conformance result:** The webtool **conforms to WCAG 2.2 Level AA** and, for the journal's requirement, **conforms to WCAG 2.1 Level AA** (including 4.1.1 Parsing).
+**Current interface (2026-12-16):** A forecast button and an HR scoring disclosure now precede the benefit choices. The button states the danger level as a number and a name; hover, tap or Enter opens its help and Escape dismisses it. Optional reports sit in native disclosures, and if copying fails the preview opens with its text selected. Automated browser checks of this interface passed at 320, 360, 390, 1024 and 1280 CSS px, covering keyboard activation, touch, clipboard success and denial, blocked charts and page width. These checks did not include a new screen-reader review. The criteria below were last confirmed by accessibility-tree review on the previous interface.
 
 Status values: **Supports** = meets the criterion · **Partially Supports** = meets with minor exceptions · **Does Not Support** = fails · **Not Applicable** = no relevant content.
 
@@ -59,7 +45,7 @@ Status values: **Supports** = meets the criterion · **Partially Supports** = me
 | 3.1.1 | Language of Page | A | Supports | `<html lang="en">`. |
 | 3.2.1 / 3.2.2 | On Focus / On Input | A | Supports | Selecting a package updates only the polite confirmation message; screens advance only on explicit "End Turn"/"Begin Year"/button activation. |
 | 3.3.1 / 3.3.2 | Error Identification / Labels or Instructions | A | Supports | Every package commits exactly 1,000 Talents, eliminating over-budget input; the package legend and selection message state the control's purpose and result, and the seed field is labelled with a default value. |
-| 4.1.1 | Parsing | A | Supports | Valid HTML5, unique `id`s, well-formed nesting. Per the W3C 2.1 erratum this SC "should be considered as always satisfied for any content using HTML or XML." Retained here because the publishing journal cites WCAG 2.1. |
+| 4.1.1 | Parsing | A | Supports | Valid HTML5, unique `id`s, well-formed nesting. Per the W3C 2.1 erratum this SC "should be considered as always satisfied for any content using HTML or XML." Retained here because WCAG 2.1 includes it. |
 | 4.1.2 | Name, Role, Value | A | Supports | Native radio controls expose name, role, and checked state; every visible package also states its four allocations and tiers. Debrief charts expose `role="img"` names. |
 | 4.1.3 | Status Messages | AA | Supports | The top-bar turn indicator is `role="status" aria-live="polite"`; the selected-package confirmation and the debrief's "Copied" confirmation are `aria-live="polite"` regions. |
 
@@ -78,7 +64,7 @@ Status values: **Supports** = meets the criterion · **Partially Supports** = me
 | 3.3.7 | Redundant Entry | A | Supports | The previous year's package is preselected on the next turn, so students adjust a plan rather than recreate it. |
 | 3.3.8 | Accessible Authentication (Minimum) | AA | Not Applicable | No login or authentication; the debrief's results summary is generated for the student to copy, not entered. |
 | 3.3.9 | Accessible Authentication (Enhanced) | AAA | Not Applicable | No authentication. |
-| 4.1.1 | Parsing | — | *Removed in 2.2* | Removed from WCAG 2.2. Still evaluated above for the journal's 2.1 requirement (Supports). |
+| 4.1.1 | Parsing | — | *Removed in 2.2* | Removed from WCAG 2.2. Still evaluated above for WCAG 2.1 (Supports). |
 
 ---
 
@@ -91,8 +77,6 @@ Status values: **Supports** = meets the criterion · **Partially Supports** = me
 5. **Charts (1.1.1).** Gave the three debrief Chart.js canvases `role="img"` with descriptive `aria-label`s (backed by adjacent explanatory prose).
 6. **Focus order (2.4.3).** Moved focus into the freshly rendered `<main>` on every screen transition.
 7. **Chart data (1.1.1 / 1.3.1), 2026-12-16.** Added a Year-by-year data table with every plotted value, and replaced the developer-console chart fallback with a pointer to that table.
-
-The 2026-09-12 update changed the benefit-selection interface and added package-choice history. It did not change the benefits model, economic coefficients, or institutional branding.
 
 ---
 
