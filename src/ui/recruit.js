@@ -19,20 +19,24 @@
     const header = el("div", { class: "panel" });
     const recruitCount = sum(summary.recruits);
     header.innerHTML = `
-      <h2>End of Year ${summary.year} — The Reckoning</h2>
-      <p class="lede" style="font-size:14px;">
-        A <span class="intensity ${summary.intensity}">${INTENSITY_LABELS[summary.intensity]}</span>
-        year. <strong>${sum(summary.casualties)}</strong> fell in battle.
-        <strong>${sum(summary.desertions)}</strong> walked away from the camp.
-        <strong>${recruitCount}</strong> new recruits answered the call.
-        The treasury counted <strong>${Math.round(summary.lootGained)}</strong> Talents in plunder
-        (running total: <strong>${Math.round(s.loot)} of ${s.goals.loot}</strong>).
-      </p>
+      <h2>Year ${summary.year} complete</h2>
+      <p>${PP.benefitPackageById(s.packageHistory.at(-1)).name} · ${INTENSITY_LABELS[summary.intensity]}</p>
+      <div class="metric-grid">
+        ${[["Loot gained", "+" + Math.round(summary.lootGained)], ["Casualties", sum(summary.casualties)],
+          ["Desertions", sum(summary.desertions)], ["New recruits", "+" + recruitCount]]
+          .map(([label, value]) => `<div class="metric"><div class="v">${value}</div><div class="l">${label}</div></div>`).join("")}
+      </div>
+      <p>${poolObservation(s.poolHistory, labels)}</p>
+    `;
+    wrap.appendChild(header);
+    const details = el("details", { class: "panel" });
+    details.innerHTML = `
+      <summary>View detailed breakdown</summary>
+      <p>Loot so far · ${Math.round(s.loot)} of ${s.goals.loot} Talents</p>
       <p class="event-line">Risk raised quit pressure by ${Math.round(100 * summary.quitPressure)} percentage points.
         Bonuses, family stipends and unvested pensions offset it differently for each group.
         Medical care reduced the risk of casualties.</p>
     `;
-    wrap.appendChild(header);
 
     const breakdown = el("div", { class: "panel" });
     breakdown.innerHTML = `<h2>What happened to your people</h2>`;
@@ -48,7 +52,7 @@
       cgrid.appendChild(card);
     }
     breakdown.appendChild(cgrid);
-    wrap.appendChild(breakdown);
+    details.appendChild(breakdown);
 
     const pool = el("div", { class: "panel" });
     pool.innerHTML = `
@@ -68,14 +72,15 @@
     }
     pool.appendChild(bars);
     pool.appendChild(historyBars(s, labels));
-    wrap.appendChild(pool);
+    details.appendChild(pool);
 
     const actions = el("div", { class: "row-actions" });
     const next = el("button");
     next.textContent = `Begin Year ${s.turn} ▶`;
     actions.appendChild(el("span"));
     actions.appendChild(next);
-    wrap.appendChild(actions);
+    header.appendChild(actions);
+    wrap.appendChild(details);
 
     root.appendChild(wrap);
 
@@ -85,6 +90,25 @@
       }
       ctx.goto(s.finished ? "debrief" : "turn");
     });
+  }
+
+  function poolObservation(history, labels) {
+    const previous = history.at(-2);
+    const pct = (pool, key) => Math.round(100 * pool[key]);
+    const shares = COHORT_KEYS.map(key => {
+      const now = pct(history.at(-1), key);
+      const then = previous ? pct(previous, key) : 0;
+      return { name: labels[key].name, now, then, shift: Math.abs(now - then) };
+    }).sort((a, b) => b.shift - a.shift);
+    const { name, now, then, shift } = shares[0];
+    if (!previous) {
+      const leaders = shares.filter(group => group.now === now);
+      return leaders.length > 1
+        ? `The largest groups in your recruit pool tied at ${now}% each (${leaders.map(g => g.name).join(", ")}).`
+        : `${name} made up ${now}% of your recruit pool, the largest share.`;
+    }
+    if (!shift) return "Your recruit pool kept the same mix as last year, rounded to whole percentages.";
+    return `${name} accounted for ${now}% of your recruit pool, ${now > then ? "up" : "down"} from ${then}% last year.`;
   }
 
   function historyBars(s, labels) {

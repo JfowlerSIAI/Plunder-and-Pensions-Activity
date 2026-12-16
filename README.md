@@ -23,11 +23,11 @@ A student can win the war with a weak HR review, or lose it with a strong one. A
 
 ### Sharing results
 
-The Year 10 recap includes charts, a year-by-year data table, and takeaways generated from the student's own choices. A Copy button produces a plain-text summary, including the campaign seed, for pasting into a discussion board. Students using the same seed face the same campaign and can compare their choices. Copy the summary before refreshing the page: a refresh starts a new game.
+The Year 10 recap gives both verdicts and a key takeaway, with charts and a year-by-year data table in expandable sections. A Copy button produces a short plain-text summary, including the campaign seed, for pasting into a discussion board. Students using the same seed face the same campaign and can compare their choices. Copy the summary before refreshing the page: a refresh starts a new game.
 
 ### Accessibility
 
-This activity has been audited against WCAG 2.2 Level AA, and against WCAG 2.1 Level AA including 4.1.1 Parsing. It conforms to both. The full conformance report, with measured contrast ratios and the ADA Title II statement, is in [ACCESSIBILITY.md](ACCESSIBILITY.md).
+An earlier build was audited against WCAG 2.2 Level AA, and against WCAG 2.1 Level AA including 4.1.1 Parsing, and conformed to both. The current interface has passed automated checks and is awaiting revalidation. The full conformance report, with measured contrast ratios and the ADA Title II statement, is in [ACCESSIBILITY.md](ACCESSIBILITY.md).
 
 ### License and Citation
 

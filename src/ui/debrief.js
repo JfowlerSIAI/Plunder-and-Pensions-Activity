@@ -19,7 +19,6 @@
     const recapPanel = el("div", { class: "panel" });
     recapPanel.innerHTML = `
       <h2>${s.victory ? recap.victoryTitle : recap.lossTitle}</h2>
-      <p class="lede">${s.victory ? recap.victoryBody : recap.lossBody}</p>
       <div class="grid-2">
         <div>
           <h3>Military mission</h3>
@@ -33,21 +32,16 @@
           <p>${hrLines(s).join("<br>")}</p>
         </div>
       </div>
-      <p class="event-line">HR compares your annual rates with Balanced Compact under the same conditions.
-        Each soldier counts once per year served. Desertions use the starting force each year,
-        and casualties use those who stayed for battle. Improve one rate without raising the other
-        for Strong. Tie both for At benchmark. Miss one goal for Mixed or both for Needs improvement.</p>
+      <p class="bottom-line"><strong>Key takeaway</strong> · ${keyTakeaway(s)}</p>
     `;
     wrap.appendChild(recapPanel);
 
-    const scorePanel = el("div", { class: "panel" });
-    scorePanel.innerHTML = `<h2>Campaign totals</h2>`;
-    const grid = el("div", { class: "metric-grid" });
-    grid.appendChild(metric(Math.round(s.loot), `Loot (target: ${s.goals.loot})`));
-    grid.appendChild(metric(final, "Force Surviving"));
-    grid.appendChild(metric(s.totalCasualties, "Total Casualties"));
-    grid.appendChild(metric(s.totalDesertions, "Total Desertions"));
-    scorePanel.appendChild(grid);
+    const scorePanel = el("details", { class: "panel" });
+    scorePanel.innerHTML = `
+      <summary>Review your benefit decisions</summary>
+      <p>${s.victory ? recap.victoryBody : recap.lossBody}</p>
+      <p>${s.totalCasualties} casualties · ${s.totalDesertions} desertions</p>
+    `;
     const packageHistory = el("div");
     packageHistory.innerHTML = `
       <h3>Your benefit strategy</h3>
@@ -60,7 +54,6 @@
     }
     packageHistory.appendChild(historyList);
     scorePanel.appendChild(packageHistory);
-    wrap.appendChild(scorePanel);
 
     const cliffPanel = el("div", { class: "panel" });
     cliffPanel.innerHTML = `
@@ -69,16 +62,14 @@
       <canvas id="cliffChart" height="120" role="img" aria-label="Line chart by campaign year comparing desertions among soldiers who have not yet reached their five-year vesting point against desertions among soldiers whose pension has already vested, alongside pension spending. The trend is described in the text above and below this chart. Exact values are in the year-by-year table below."></canvas>
       <p class="event-line">Pre-cliff desertion is suppressed by forfeiture risk — the lock-in is strongest for veterans and conscripts, who value the land grant most. Once a soldier's own benefits vest, that lock-in disappears for them specifically, regardless of what year of the war it is.</p>
     `;
-    wrap.appendChild(cliffPanel);
 
     const sortingPanel = el("div", { class: "panel" });
     sortingPanel.innerHTML = `
       <h2>Concept II — Self-Selection</h2>
       <p>Your benefit menu changed who showed up to enlist each year. The pool below moves with your choices:</p>
-      <canvas id="poolChart" height="160" role="img" aria-label="Stacked chart of the recruit-pool composition (youth, veterans, conscripts) over the ten years, shifting with your benefit choices. The relationship is described in the surrounding text. Exact values are in the year-by-year table below."></canvas>
+      <canvas id="poolChart" height="160" role="img" aria-label="Stacked chart of the recruit-pool composition (youth, veterans, conscripts) over the nine decision years, shifting with your benefit choices. The relationship is described in the surrounding text. Exact values are in the year-by-year table below."></canvas>
       <p class="event-line">If you spent heavily on survivor benefits, you drew conscripts. Heavy on health and pension, you drew veterans. Heavy on spot bonuses, you drew youth — who are cheaper to attract but more fragile in battle.</p>
     `;
-    wrap.appendChild(sortingPanel);
 
     const compensatingPanel = el("div", { class: "panel" });
     compensatingPanel.innerHTML = `
@@ -92,37 +83,38 @@
       <canvas id="casualtyChart" height="140" role="img" aria-label="Chart comparing campaign intensity, health spending, and casualties by year. It shows health spending reducing the physical hazard without representing quit compensation. Exact values are in the year-by-year table below."></canvas>
       <p class="event-line">Health spending changes casualty exposure, not the compensation required to accept dangerous work.</p>
     `;
-    wrap.appendChild(compensatingPanel);
 
-    wrap.appendChild(dataTablePanel(s));
+    const economics = el("details", { class: "panel" });
+    economics.innerHTML = "<summary>Explore the economics</summary>";
+    const items = buildTakeaways(s);
+    [cliffPanel, sortingPanel, compensatingPanel].forEach((panel, index) => {
+      const item = items[index];
+      const note = el("div", { class: "takeaway" });
+      note.append(el("div", { class: "takeaway-title" }, item.title),
+        el("div", { class: "takeaway-body" }, item.body));
+      panel.querySelector("h2").after(note);
+      economics.appendChild(panel);
+    });
 
-    const takeawaysPanel = el("div", { class: "panel" });
-    takeawaysPanel.innerHTML = `
-      <h2>The Economist's Debrief — Your Takeaways</h2>
-      <p class="lede">Generated from the choices you actually made this run.</p>
-      <div id="takeaways"></div>
-    `;
-    wrap.appendChild(takeawaysPanel);
-
-    const sharePanel = el("div", { class: "panel" });
+    const sharePanel = el("div");
     sharePanel.innerHTML = `
-      <h2>Share your results</h2>
-      <p id="summary-help">Copy this summary and paste it into the Canvas discussion board.</p>
-      <textarea id="results-summary" class="summary-box" readonly rows="16"
-        aria-label="Results summary" aria-describedby="summary-help"></textarea>
       <div class="row-actions">
-        <button id="copy-summary-btn">Copy to clipboard</button>
-        <span id="copy-status" aria-live="polite"></span>
+        <button id="copy-summary-btn">Copy for Canvas</button>
         <button class="ghost" id="play-again-btn">Play again ↻</button>
       </div>
+      <div id="copy-status" aria-live="polite"></div>
     `;
-    wrap.appendChild(sharePanel);
-
+    recapPanel.appendChild(sharePanel);
+    const preview = el("details", { class: "panel" });
+    preview.innerHTML = `
+      <summary>Preview your Canvas submission</summary>
+      <textarea id="results-summary" class="summary-box" readonly rows="8"
+        aria-label="Results summary"></textarea>
+    `;
+    wrap.append(scorePanel, economics, dataTablePanel(s), preview);
     root.appendChild(wrap);
 
-    renderTakeaways(s, takeawaysPanel.querySelector("#takeaways"));
-
-    const summaryBox = sharePanel.querySelector("#results-summary");
+    const summaryBox = preview.querySelector("#results-summary");
     summaryBox.value = buildResultsSummary(s);
     const copyStatus = sharePanel.querySelector("#copy-status");
     sharePanel.querySelector("#copy-summary-btn").addEventListener("click", async () => {
@@ -130,6 +122,7 @@
         await navigator.clipboard.writeText(summaryBox.value);
         copyStatus.textContent = "Copied. Paste it into the discussion board.";
       } catch (e) {
+        preview.open = true;
         summaryBox.focus();
         summaryBox.select();
         copyStatus.textContent = "Text selected. Press Ctrl+C (or Cmd+C) to copy.";
@@ -140,6 +133,7 @@
     if (playAgain) {
       playAgain.addEventListener("click", () => {
         if (PP.trackEvent) PP.trackEvent("play-again", "Restarted the game");
+        economics.querySelectorAll("canvas").forEach(canvas => window.Chart?.getChart?.(canvas)?.destroy());
         ctx.replaySeed = s.seed;
         ctx.state = null;
         ctx.lastTurnSummary = null;
@@ -147,26 +141,24 @@
       });
     }
 
-    // Charts: Chart.js is loaded globally via UMD <script> in index.html.
-    // Degrade gracefully if it isn't available.
-    if (typeof window.Chart === "function") {
-      drawCliffChart(window.Chart, s);
-      drawPoolChart(window.Chart, s);
-      drawQuitChart(window.Chart, s);
-      drawCasualtyChart(window.Chart, s);
-    } else {
-      console.warn("Chart.js not loaded; rendering text fallbacks.");
-      for (const id of ["cliffChart", "poolChart", "quitChart", "casualtyChart"]) {
-        const canvas = document.getElementById(id);
-        if (canvas) canvas.replaceWith(textFallback(s, id));
+    let drawn = false;
+    economics.addEventListener("toggle", () => {
+      if (!economics.open || drawn || !economics.isConnected) return;
+      drawn = true;
+      if (typeof window.Chart === "function") {
+        drawCliffChart(window.Chart, s);
+        drawPoolChart(window.Chart, s);
+        drawQuitChart(window.Chart, s);
+        drawCasualtyChart(window.Chart, s);
+      } else {
+        for (const canvas of economics.querySelectorAll("canvas")) {
+          canvas.replaceWith(textFallback());
+        }
       }
-    }
+    });
   }
 
-  // Build the personalized takeaways from the finished run. Returns an ordered
-  // array of { title, body } — one per target concept — plus a trailing capstone
-  // { title, body, coda }. Reads only the histories already recorded by the model;
-  // never recomputes the simulation. Every figure is pulled live from the run.
+  // One observation per concept, in the same order as the panels.
   function buildTakeaways(s) {
     const n0 = (v) => Math.round(v).toLocaleString();
     const cl = COHORT_LABELS[s.mode];
@@ -304,23 +296,30 @@
     }
 
     // --- Capstone: the economist's bottom line ---
-    const military = s.victory ? "You won the campaign."
-      : totalHeadcount(s) < MIN_FORCE ? "Your force fell below the required minimum."
-      : `You earned ${n0(s.loot)} of the ${n0(s.goals.loot)} Talents required for military victory.`;
-    const review = s.hr.rating === "Strong" ? "You met both workforce goals. Which decision would you defend?"
-      : s.hr.rating === "At benchmark" ? "Both rates matched the benchmark. Which package would you change to improve one?"
-      : s.hr.rating === "Needs improvement" ? "You missed both workforce goals. Which would you address first?"
-      : `You met the ${s.hr.quits <= s.goals.quits ? "desertion" : "casualty"} goal alone. How would you improve the other rate?`;
-    const coda = `${military} ${review}`;
-    const capstone = {
-      title: "The economist's bottom line",
-      body: `Your package shaped who applied and who stayed. Unvested benefits gave workers a reason to stay, ` +
-        `while extra pay compensated them for accepting danger. Medical care reduced the harm they faced. ` +
-        `Which tradeoff would matter most to an employer outside the gates of Troy?`,
-      coda,
-    };
+    return items;
+  }
 
-    return { items, capstone };
+  function keyTakeaway(s) {
+    const shortLoot = Math.round(s.loot) < s.goals.loot;
+    const shortForce = totalHeadcount(s) < MIN_FORCE;
+    const mission = s.victory ? "You won the campaign"
+      : shortLoot && shortForce ? "You fell short on both loot and troop strength"
+      : shortLoot ? "You kept enough soldiers but fell short on loot"
+      : "You earned enough loot but finished short of soldiers";
+    const quit = s.hr.quits, loss = s.hr.losses;
+    const review = s.hr.rating === "Mixed"
+      ? quit > s.goals.quits ? "you met only the casualty target" : "you met only the desertion target"
+      : s.hr.rating === "Needs improvement" ? "both rates exceeded the targets"
+      : s.hr.rating === "At benchmark" ? "both rates matched Balanced Compact"
+      : quit < s.goals.quits && loss < s.goals.losses ? "both rates beat Balanced Compact"
+      : quit < s.goals.quits ? "you cut desertions while matching the casualty target"
+      : "you cut casualties while matching the desertion target";
+    const prompt = s.hr.rating === "Mixed"
+      ? quit > s.goals.quits ? "How could you keep more soldiers from leaving?" : "How could you protect more soldiers in battle?"
+      : s.hr.rating === "Needs improvement" ? "Which risk would you tackle first?"
+      : s.hr.rating === "At benchmark" ? "Which rate would you try to lower?"
+      : s.victory ? "Which package would you keep?" : "How could you meet the mission without losing that advantage?";
+    return `${mission}. ${review[0].toUpperCase() + review.slice(1)}. ${prompt}`;
   }
 
   function hrLines(s) {
@@ -329,53 +328,15 @@
     return [line("Desertions", s.hr.quits, s.goals.quits), line("Casualties", s.hr.losses, s.goals.losses)];
   }
 
-  // Plain-text version of the debrief for pasting into a Canvas discussion post:
-  // outcome, headline numbers, the package sequence, and the takeaway headlines.
   function buildResultsSummary(s) {
-    const n0 = (v) => Math.round(v).toLocaleString();
-    const { items, capstone } = buildTakeaways(s);
-    const side = s.mode === "hector" ? "Hector (Trojans)" : "Odysseus (Achaeans)";
-    const lines = [
-      `Plunder & Pensions — my results`,
-      `Playing as: ${side}`,
+    return [
       `Campaign seed: ${s.seed}`,
       `Military mission: ${s.victory ? "Victory" : "Defeat"}`,
+      `Loot: ${Math.round(s.loot)} (target ${s.goals.loot}) · Force: ${totalHeadcount(s)} (minimum ${MIN_FORCE})`,
       `HR performance: ${s.hr.rating}`,
       ...hrLines(s),
-      `Loot: ${n0(s.loot)} (target ${n0(s.goals.loot)})`,
-      `Force surviving: ${n0(totalHeadcount(s))}`,
-      `Total casualties: ${n0(s.totalCasualties)}`,
-      `Total desertions: ${n0(s.totalDesertions)}`,
-      ``,
-      `Benefit packages by year:`,
-      ...s.packageHistory.map((id, i) => {
-        const pkg = benefitPackageById(id);
-        return `  Year ${i + 1}: ${pkg ? pkg.name : "Unknown package"}`;
-      }),
-      ``,
-      `Takeaways:`,
-      ...items.map(t => `  - ${t.title}`),
-      ``,
-      capstone.coda,
-    ];
-    return lines.join("\n");
-  }
-
-  function renderTakeaways(s, mount) {
-    if (!mount) return;
-    const { items, capstone } = buildTakeaways(s);
-    const cards = items.map(t => `
-      <div class="takeaway">
-        <div class="takeaway-title">${t.title}</div>
-        <div class="takeaway-body">${t.body}</div>
-      </div>`).join("");
-    const capstoneCard = `
-      <div class="takeaway takeaway--capstone">
-        <div class="takeaway-title">${capstone.title}</div>
-        <div class="takeaway-body">${capstone.body}</div>
-        <div class="takeaway-coda">${capstone.coda}</div>
-      </div>`;
-    mount.innerHTML = cards + capstoneCard;
+      `Key takeaway: ${keyTakeaway(s)}`,
+    ].join("\n");
   }
 
   function drawCliffChart(Chart, s) {
@@ -492,12 +453,6 @@
     return { youth: "#c98b3b", veterans: "#8a3a1f", conscripts: "#5e7a3a" }[key];
   }
 
-  function metric(v, l) {
-    const m = el("div", { class: "metric" });
-    m.innerHTML = `<div class="v">${v}</div><div class="l">${l}</div>`;
-    return m;
-  }
-
   function textFallback() {
     const p = el("p", { class: "event-line" },
       "This chart could not load. The same numbers appear in the year-by-year table below.");
@@ -514,9 +469,8 @@
     const sum = (o) => o.youth + o.veterans + o.conscripts;
     const panel = el("div", { class: "panel" });
     panel.innerHTML = `
-      <h2>Year-by-year data</h2>
       <details>
-        <summary>Show the numbers behind the charts</summary>
+        <summary>View year-by-year data</summary>
         <p>Spending is in Talents. Recruit pool shows each group's share of next year's applicants. On a narrow screen, scroll the table sideways.</p>
         <div class="table-scroll" role="region" tabindex="0" aria-labelledby="year-data-caption">
           <table class="year-data">

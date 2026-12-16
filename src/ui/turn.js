@@ -6,7 +6,7 @@
   const {
     ANNUAL_BUDGET, COHORT_KEYS, cohortHeadcount, totalHeadcount,
     resolveTurn,
-    COHORT_LABELS, LEVER_LABELS, TREASURY_LABEL, PHASE_LABELS, INTENSITY_LABELS,
+    COHORT_LABELS, LEVER_LABELS, PHASE_LABELS, INTENSITY_LABELS,
     BENEFIT_PACKAGES, benefitTier, activeBenefitPackage, recordPackageChoice,
   } = PP;
 
@@ -16,6 +16,11 @@
     const levers = LEVER_LABELS[s.mode];
     const intensity = s.intensityHistory[s.turn - 1];
     const rates = PP.workforceRates(s);
+    const rank = ["low", "med", "high", "siege"].indexOf(intensity) + 1;
+    const goalRow = (label, key) => `
+      <tr><th scope="row">${label}</th>
+      ${s.turn > 1 ? `<td>${rates[key].toFixed(2)}%</td>` : ""}
+      <td>≤ ${s.goals[key].toFixed(2)}%</td></tr>`;
 
     const wrap = el("div");
 
@@ -23,27 +28,70 @@
     const seer = s.mode === "odysseus" ? "Calchas" : "Cassandra";
     head.innerHTML = `
       <h2>${PHASE_LABELS[s.turn - 1]} — Year ${s.turn}</h2>
-      <p class="lede" style="font-size:14px;margin-bottom:6px;">
-        ${seer} foresees this year's campaign will be
-        <span class="intensity ${intensity}">${INTENSITY_LABELS[intensity]}</span>.
-        Allocate ${ANNUAL_BUDGET} Talents from ${TREASURY_LABEL[s.mode]}.
-      </p>
-      <p class="event-line">${intensityFlavor(intensity, s.mode)}</p>
-      <div class="grid-2" style="margin-top:10px;">
-        <div class="metric"><div class="v">${Math.round(s.loot)}</div><div class="l">Loot · target ${s.goals.loot}</div></div>
-        <div class="metric"><div class="v">${totalHeadcount(s)}</div><div class="l">Force · minimum ${PP.MIN_FORCE}</div></div>
+      <div class="forecast">
+        <span>${seer} foresees</span>
+        <button type="button" class="intensity ${intensity}" aria-expanded="false"
+          aria-controls="danger-help" aria-describedby="danger-help">${INTENSITY_LABELS[intensity]} · Danger ${rank} of 4 ⓘ</button>
+        <div id="danger-help" hidden>
+          1 Skirmishes · 2 Pitched Battle · 3 Major Engagement · 4 Siege Assault.
+          Fiercer fighting increases casualties and pressure to quit, but offers more loot per survivor.
+          Medical care reduces casualties. Extra pay helps keep soldiers from leaving.
+        </div>
       </div>
-      <p><strong>HR goals for the full campaign</strong> · Desertions at or below
-        ${s.goals.quits.toFixed(2)}% · Casualties at or below ${s.goals.losses.toFixed(2)}% per year.</p>
-      ${s.turn > 1 ? `<p class="event-line">So far · Desertions ${rates.quits.toFixed(2)}%
-        · Casualties ${rates.losses.toFixed(2)}%. Rates may rise as fighting intensifies.</p>` : ""}
+      <p class="event-line">${intensityFlavor(intensity, s.mode)}</p>
+      <div class="grid-2 goals">
+        <div>
+          <h3>Military mission</h3>
+          <p>Earn at least ${s.goals.loot} loot and finish with ${PP.MIN_FORCE} or more soldiers.</p>
+          <strong>Now · ${Math.round(s.loot)} loot · ${totalHeadcount(s)} soldiers</strong>
+        </div>
+        <div>
+          <h3>HR goals</h3>
+          <p>For a <strong>Strong</strong> review, beat at least one target without exceeding either. Lower is better.</p>
+          <table><thead><tr><th scope="col">Annual rate</th>${s.turn > 1 ? '<th scope="col">So far</th>' : ""}
+          <th scope="col">Target</th></tr></thead><tbody>
+          ${goalRow("Desertions", "quits")}${goalRow("Casualties", "losses")}</tbody></table>
+          <details><summary>How HR scores your campaign</summary>
+            Targets come from choosing Balanced Compact every year in this same campaign.
+            Rates so far include all years played and can change as fighting intensifies.
+            Each year, desertions count against the starting force and casualties against those who stayed.
+            Match both targets for At benchmark. Exceed one for Mixed or both for Needs improvement.
+          </details>
+        </div>
+      </div>
     `;
+    const forecast = head.querySelector(".forecast");
+    const trigger = forecast.querySelector("button");
+    const help = forecast.querySelector("#danger-help");
+    let pinned = false;
+    function showHelp(open) {
+      help.hidden = !open;
+      if (open) document.addEventListener("keydown", escapeHelp);
+      else document.removeEventListener("keydown", escapeHelp);
+      trigger.setAttribute("aria-expanded", String(open));
+    }
+    trigger.addEventListener("pointerenter", e => {
+      if (e.pointerType === "mouse") showHelp(true);
+    });
+    forecast.addEventListener("pointerleave", () => { if (!pinned) showHelp(false); });
+    trigger.addEventListener("click", () => {
+      pinned = !pinned;
+      showHelp(pinned);
+    });
+    function dismiss() {
+      pinned = false;
+      showHelp(false);
+    }
+    trigger.addEventListener("blur", dismiss);
+    function escapeHelp(e) {
+      if (e.key === "Escape") dismiss();
+    }
     wrap.appendChild(head);
 
     const leversPanel = el("div", { class: "panel" });
     leversPanel.innerHTML = `
       <h2>Benefit Menu — Year ${s.turn}</h2>
-      <p class="event-line">Choose one complete 1,000-Talent benefit package. You can change plans as the campaign changes.</p>
+      <p class="event-line">Choose one complete ${ANNUAL_BUDGET.toLocaleString("en-US")}-Talent benefit package. You can change plans as the campaign changes.</p>
     `;
     const choices = el("fieldset", { class: "package-choices" });
     choices.innerHTML = `<legend>Choose this year's benefit package</legend>`;
@@ -113,6 +161,7 @@
     root.appendChild(wrap);
 
     endBtn.addEventListener("click", () => {
+      dismiss();
       recordPackageChoice(s, selectedPackage.id);
       const summary = resolveTurn(s, selectedPackage.spend);
       ctx.lastTurnSummary = { ...summary, year: s.turn - 1 };
@@ -128,14 +177,14 @@
   function intensityFlavor(intensity, mode) {
     const ody = {
       low:   "A quiet year of patrols and chariot drill. The Trojans stay behind their walls.",
-      med:   "Skirmishing along the river. Patroclus is restless.",
+      med:   "The armies clash along the river. Patroclus is restless.",
       high:  "Open battle on the plain. Achilles has stopped sulking, mostly.",
       siege: "An assault on the walls. The gods themselves are taking sides.",
     };
     const hec = {
       low:   "The Achaeans skulk by their ships. Trade caravans still reach the gates.",
       med:   "Achaean raiding parties strike the outlying farms. Sorties are called.",
-      high:  "Pitched battle in front of the Scaean Gate. Hector leads from the front.",
+      high:  "Heavy fighting in front of the Scaean Gate. Hector leads from the front.",
       siege: "The Achaeans have brought engines. Every priest in Ilium is busy.",
     };
     return (mode === "odysseus" ? ody : hec)[intensity];

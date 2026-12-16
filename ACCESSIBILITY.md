@@ -1,5 +1,17 @@
 # Accessibility Conformance Report
 
+**Private revision check, 2026-12-16.** The published Word report covers the
+earlier build. In the revised interface, a forecast button and an HR scoring
+disclosure precede the benefit choices. The button shows danger as a number
+and name. Hover, tap or Enter opens help and Escape dismisses it. Native
+disclosures contain optional reports. Copy failure opens the preview and
+selects its text. Automated Edge checks passed at 320, 360, 390, 1024 and
+1280 CSS pixels with a 740 px viewport height. These checks included keyboard
+activation, touch emulation, simulated clipboard success and denial, blocked
+charts and page width. They did not include a new screen-reader audit or a
+live Canvas paste. The conformance determination below applies to the earlier
+build pending revalidation.
+
 **Product:** Plunder & Pensions: An Employee Benefits Simulation at the Gates of Troy (interactive teaching webtool)
 **Version / location:** `Coding Projects/Iliad Employee Benefits Activity` (`index.html`, `styles.css`, `src/*.js`, `src/ui/*.js`, `assets/`)
 **Report date:** 2026-07-09 (revalidated 2026-12-16)
