@@ -20,40 +20,26 @@
   // tuning while still making veterans/conscripts feel the lock-in far more than youth.
   const PENSION_WEIGHT_MEAN = 0.5;
   const BASE_DESERTION = 0.10;
-  const HEALTH_SAT     = 2.5;
+  const HEALTH_SAT     = 2.0;
   const POOL_TEMP      = 1.5;
   const LOOT_COEF      = 1.10;
 
-  // Sample plausible responses to each forecast. Use a separate deterministic
-  // stream so neither the player's RNG nor the goals depend on player choices.
-  const optionsByRisk = {
-    low: ["balanced-compact", "families-first", "long-service", "veteran-compact"],
-    med: ["balanced-compact", "ready-force", "veteran-compact"],
-    high: ["ready-force", "hazard-pay"],
-    siege: ["ready-force", "hazard-pay"],
-  };
+  // The loot target sits just above choosing Balanced Compact every year in
+  // the same campaign. Accepting the default loses; a coherent plan (land
+  // grants while it's quiet, pay and healers at peak danger) clears it.
+  // balancedPace records that force's running loot so each year-end screen
+  // can say whether the player is ahead of it.
+  const GOAL_MARGIN = 1.005;
 
   function campaignGoals(seed) {
-    function simulate(choose) {
-      const run = initialState({ seed });
-      while (!run.finished) {
-        const risk = prerollIntensity(run);
-        resolveTurn(run, benefitPackageById(choose(risk)).spend);
-      }
-      return run;
+    const run = initialState({ seed });
+    const balancedPace = [];
+    while (!run.finished) {
+      prerollIntensity(run);
+      resolveTurn(run, benefitPackageById("balanced-compact").spend);
+      balancedPace.push(Math.round(run.loot));
     }
-    const draw = PP.mulberry32(42);
-    const attainable = [];
-    for (let i = 0; i < 51; i++) {
-      const run = simulate(risk => {
-        const choices = optionsByRisk[risk];
-        return choices[Math.floor(draw() * choices.length)];
-      });
-      if (totalHeadcount(run) >= MIN_FORCE) attainable.push(Math.round(run.loot));
-    }
-    if (!attainable.length) throw new Error("No viable campaign benchmark");
-    attainable.sort((a, b) => a - b);
-    return { loot: attainable[Math.floor(attainable.length / 2)], ...rates(simulate(() => "balanced-compact")) };
+    return { loot: Math.round(run.loot * GOAL_MARGIN), balancedPace, ...rates(run) };
   }
 
   function freshState(options) {
@@ -67,18 +53,22 @@
   function rates(state) {
     const percent = (n, d) => Number((100 * n / Math.max(1, d)).toFixed(2));
     return {
+      lost: percent(state.totalDesertions + state.totalCasualties, state.exposure),
       quits: percent(state.totalDesertions, state.exposure),
       losses: percent(state.totalCasualties, state.exposure - state.totalDesertions),
     };
   }
 
+  // The rating turns on soldiers lost to either cause, because every package
+  // trades desertions against casualties. The two rates explain the result:
+  // Mixed means one of them still beat the Balanced force.
   function evaluateHR(state) {
-    const actual = rates(state);
-    if (actual.quits === state.goals.quits && actual.losses === state.goals.losses) {
-      return { ...actual, rating: "At benchmark" };
-    }
-    const met = Number(actual.quits <= state.goals.quits) + Number(actual.losses <= state.goals.losses);
-    return { ...actual, rating: ["Needs improvement", "Mixed", "Strong"][met] };
+    const actual = rates(state), goal = state.goals;
+    const rating = actual.lost < goal.lost ? "Strong"
+      : actual.lost === goal.lost ? "At benchmark"
+      : actual.quits < goal.quits || actual.losses < goal.losses ? "Mixed"
+      : "Needs improvement";
+    return { ...actual, rating };
   }
 
   function resolveTurn(state, spend) {
@@ -158,9 +148,12 @@
           ? BETA_PENSION * GAMMA_PRECLIFF * (COHORT_PARAMS[c.key].w.pension / PENSION_WEIGHT_MEAN) * b.accrued
           : 0;
         const weights = COHORT_PARAMS[c.key].w;
-        const compensationTerm = weights.spot * spotCompensation + weights.survivor * familySecurity;
+        // Spot pay is a compensating differential: it offsets the year's
+        // danger but cannot push desertion below the peacetime base, so cash
+        // buys little in quiet years and the most at peak danger.
+        const riskLeft = Math.max(0, quitPressure - weights.spot * spotCompensation);
         const rate = clamp(
-          BASE_DESERTION + quitPressure - compensationTerm - lockIn,
+          BASE_DESERTION + riskLeft - weights.survivor * familySecurity - lockIn,
           0.005, 0.85,
         );
         const leavers = Math.round(b.count * rate);

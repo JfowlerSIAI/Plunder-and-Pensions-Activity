@@ -26,6 +26,7 @@
           ["Desertions", sum(summary.desertions)], ["New recruits", "+" + recruitCount]]
           .map(([label, value]) => `<div class="metric"><div class="v">${value}</div><div class="l">${label}</div></div>`).join("")}
       </div>
+      <p>${lootObservation(s, summary)}</p>
       <p>${poolObservation(s.poolHistory, labels)}</p>
     `;
     wrap.appendChild(header);
@@ -90,6 +91,19 @@
       }
       ctx.goto(s.finished ? "debrief" : "turn");
     });
+  }
+
+  // Tie loot to its cause (soldiers who fought × danger) and to the target
+  // (a lead over the Balanced Compact force in the same campaign).
+  function lootObservation(s, summary) {
+    const fought = summary.totalForce - sum(summary.recruits);
+    const rank = ["low", "med", "high", "siege"].indexOf(summary.intensity) + 1;
+    const pace = s.goals.balancedPace[summary.year - 1];
+    const gap = Math.round(s.loot) - pace;
+    const needed = s.goals.loot - s.goals.balancedPace.at(-1);
+    const standing = gap === 0 ? "even with" : `${Math.abs(gap)} loot ${gap > 0 ? "ahead of" : "behind"}`;
+    return `${fought} soldiers fought at Danger ${rank}. ` +
+      `Your total is ${standing} the all-Balanced force. Finish ${needed} loot ahead to win.`;
   }
 
   function poolObservation(history, labels) {

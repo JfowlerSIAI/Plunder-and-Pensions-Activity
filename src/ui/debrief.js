@@ -254,43 +254,49 @@
     items.push(T2[dom]);
 
     // --- Takeaway 3: compensating differentials (danger pulls required pay up) ---
-    let peakIdx = 0;
-    for (let i = 1; i < intensityNum.length; i++) {
-      if (intensityNum[i] > intensityNum[peakIdx]) peakIdx = i;
-    }
-    const peakLevel = intensityNum[peakIdx] || 1;
-    const peakYear = peakIdx + 1;
-    const peakSpend = s.spendHistory[peakIdx] || {};
-    const peakSpot = peakSpend.spot || 0;
-    const peakHealth = peakSpend.health || 0;
-    const peakCas = casByYear[peakIdx] || 0;
-    const peakDes = desByYear[peakIdx] || 0;
-    const intensityName = { 1: "skirmishing", 2: "a pitched battle", 3: "a major engagement", 4: "a full siege assault" }[peakLevel];
-    if (peakLevel >= 3) {
-      if (peakSpot < 200) {
-        items.push({
-          title: `Year ${peakYear} — Low bonuses during peak danger`,
-          body: `Fighting first reached its peak in Year ${peakYear} (${intensityName}). You spent ` +
-            `${n0(peakSpot)} Talents on spot compensation. Quit pressure showed up as ${n0(peakDes)} ` +
-            `desertions. Labor economics calls the extra pay a dangerous job commands a compensating ` +
-            `differential: underpaying the risk moves the cost into turnover. Health spending is a separate ` +
-            `decision; casualties that year ran to ${n0(peakCas)}.`,
-        });
-      } else {
-        items.push({
-          title: `Year ${peakYear} — Spot pay helped offset the risk of quitting`,
-          body: `Fighting first reached its peak in Year ${peakYear} (${intensityName}), and you met it with ` +
-            `${n0(peakSpot)} Talents of spot compensation; desertions that year were ${n0(peakDes)}. ` +
-            `That is a compensating differential paid in the right currency: dangerous work demands more ` +
-            `immediate pay. You separately spent ${n0(peakHealth)} Talents on health, holding casualties to ` +
-            `${n0(peakCas)}.`,
-        });
+    // Judge every year, not just the first peak: did pay and healers rise with
+    // the danger (Ready Force levels at Danger 3–4), and did quiet years avoid
+    // cash that only offsets danger?
+    const years = list => {
+      const n = list.map(i => i + 1);
+      return n.length === 1 ? `Year ${n[0]}` : `Years ${n.slice(0, -1).join(", ")} and ${n.at(-1)}`;
+    };
+    const peakIdx = intensityNum.flatMap((n, i) => (n >= 3 ? [i] : []));
+    const quietIdx = intensityNum.flatMap((n, i) => (n === 1 ? [i] : []));
+    const underPeaks = peakIdx.filter(i => s.spendHistory[i].spot < 400 || s.spendHistory[i].health < 400);
+    const cashQuiet = quietIdx.filter(i => s.spendHistory[i].spot >= 400);
+    const peakCas = peakIdx.reduce((n, i) => n + casByYear[i], 0);
+    const peakDes = peakIdx.reduce((n, i) => n + desByYear[i], 0);
+    const peakLevel = Math.max(...intensityNum);
+    const peakYear = intensityNum.indexOf(peakLevel) + 1;
+    const intensityName = { 1: "skirmishing", 2: "a pitched battle" }[peakLevel];
+    if (peakIdx.length && !underPeaks.length && !cashQuiet.length) {
+      items.push({
+        title: "Your pay rose and fell with the danger",
+        body: `In every Danger 3–4 year (${years(peakIdx)}) you spent at least 400 Talents each on spot pay ` +
+          `and healers. Those years produced ${n0(peakDes)} desertions and ${n0(peakCas)} casualties. ` +
+          `${quietIdx.length ? "In quiet years you skipped heavy cash, which only offsets danger. " : ""}` +
+          `That is a compensating differential: risky work commands extra pay, and it's worth paying when the risk is real.`,
+      });
+    } else if (peakIdx.length) {
+      const parts = [];
+      if (underPeaks.length) {
+        const low = key => underPeaks.some(i => s.spendHistory[i][key] < 400);
+        const what = low("spot") && low("health") ? "spot pay or healers" : low("spot") ? "spot pay" : "healers";
+        parts.push(`In ${years(underPeaks)}, at Danger 3–4, you spent less than 400 Talents on ${what}.`);
       }
+      if (cashQuiet.length) parts.push(`In ${years(cashQuiet)}, at Danger 1, you spent 400 or more on spot pay, which only offsets danger.`);
+      items.push({
+        title: "Your pay didn't track the danger",
+        body: `${parts.join(" ")} Danger 3–4 years produced ${n0(peakDes)} desertions and ${n0(peakCas)} casualties. ` +
+          `Labor economics calls the extra pay a dangerous job commands a compensating differential. ` +
+          `Pay it when the risk is high, and spend quiet years on land grants and care.`,
+      });
     } else {
       items.push({
         title: "A quieter campaign still carries risk",
         body: `Fighting first reached its peak in Year ${peakYear} (${intensityName}). ` +
-          `You saw ${n0(peakDes)} desertions and ${n0(peakCas)} casualties. If danger rose, ` +
+          `You saw ${n0(desByYear[peakYear - 1])} desertions and ${n0(casByYear[peakYear - 1])} casualties that year. If danger rose, ` +
           `how would you divide your budget between extra pay to retain workers and medical care to protect them?`,
       });
     }
@@ -304,18 +310,18 @@
     const shortForce = totalHeadcount(s) < MIN_FORCE;
     const mission = s.victory ? "You won the campaign"
       : shortLoot && shortForce ? "You fell short on both loot and troop strength"
-      : shortLoot ? "You kept enough soldiers but fell short on loot"
+      : shortLoot ? `You kept enough soldiers but fell ${s.goals.loot - Math.round(s.loot)} loot short`
       : "You earned enough loot but finished short of soldiers";
-    const quit = s.hr.quits, loss = s.hr.losses;
+    const fewerQuits = s.hr.quits < s.goals.quits, fewerLosses = s.hr.losses < s.goals.losses;
     const review = s.hr.rating === "Mixed"
-      ? quit > s.goals.quits ? "you met only the casualty target" : "you met only the desertion target"
-      : s.hr.rating === "Needs improvement" ? "both rates exceeded the targets"
-      : s.hr.rating === "At benchmark" ? "both rates matched Balanced Compact"
-      : quit < s.goals.quits && loss < s.goals.losses ? "both rates beat Balanced Compact"
-      : quit < s.goals.quits ? "you cut desertions while matching the casualty target"
-      : "you cut casualties while matching the desertion target";
+      ? `you lost more soldiers than the all-Balanced force, though your ${fewerQuits ? "desertion" : "casualty"} rate was lower`
+      : s.hr.rating === "Needs improvement" ? "you lost more soldiers than the all-Balanced force, and neither rate was lower"
+      : s.hr.rating === "At benchmark" ? "you lost the same share of soldiers as the all-Balanced force"
+      : fewerQuits && fewerLosses ? "you lost fewer soldiers than the all-Balanced force to both desertion and battle"
+      : fewerQuits ? "you lost fewer soldiers than the all-Balanced force, though more fell in battle"
+      : "you lost fewer soldiers than the all-Balanced force, though more deserted";
     const prompt = s.hr.rating === "Mixed"
-      ? quit > s.goals.quits ? "How could you keep more soldiers from leaving?" : "How could you protect more soldiers in battle?"
+      ? fewerQuits ? "How could you protect more soldiers in battle?" : "How could you keep more soldiers from leaving?"
       : s.hr.rating === "Needs improvement" ? "Which risk would you tackle first?"
       : s.hr.rating === "At benchmark" ? "Which rate would you try to lower?"
       : s.victory ? "Which package would you keep?" : "How could you meet the mission without losing that advantage?";
@@ -323,9 +329,11 @@
   }
 
   function hrLines(s) {
-    const line = (label, rate, goal) =>
-      `${label} ${rate.toFixed(2)}% (benchmark ${goal.toFixed(2)}%, ${rate <= goal ? "met" : "missed"})`;
-    return [line("Desertions", s.hr.quits, s.goals.quits), line("Casualties", s.hr.losses, s.goals.losses)];
+    const pct = v => `${v.toFixed(2)}%`;
+    return [
+      `Soldiers lost ${pct(s.hr.lost)} (all-Balanced force ${pct(s.goals.lost)}, ${s.hr.lost < s.goals.lost ? "fewer" : s.hr.lost === s.goals.lost ? "same" : "more"})`,
+      `Desertions ${pct(s.hr.quits)} (${pct(s.goals.quits)}) · Casualties ${pct(s.hr.losses)} (${pct(s.goals.losses)})`,
+    ];
   }
 
   function buildResultsSummary(s) {

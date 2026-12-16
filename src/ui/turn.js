@@ -20,7 +20,7 @@
     const goalRow = (label, key) => `
       <tr><th scope="row">${label}</th>
       ${s.turn > 1 ? `<td>${rates[key].toFixed(2)}%</td>` : ""}
-      <td>≤ ${s.goals[key].toFixed(2)}%</td></tr>`;
+      <td>${s.goals[key].toFixed(2)}%</td></tr>`;
 
     const wrap = el("div");
 
@@ -34,8 +34,10 @@
           aria-controls="danger-help" aria-describedby="danger-help">${INTENSITY_LABELS[intensity]} · Danger ${rank} of 4 ⓘ</button>
         <div id="danger-help" hidden>
           1 Skirmishes · 2 Pitched Battle · 3 Major Engagement · 4 Siege Assault.
-          Fiercer fighting increases casualties and pressure to quit, but offers more loot per survivor.
-          Medical care reduces casualties. Extra pay helps keep soldiers from leaving.
+          Higher danger means more loot per soldier, but more casualties and more pressure to quit.
+          At Danger 3–4 you need both extra pay, so soldiers stay, and healers, so they live.
+          In a quiet year extra pay is wasted, because there's little danger to pay for.
+          Land grants keep soldiers from quitting until they've served five years, so fund them in quiet years.
         </div>
       </div>
       <p class="event-line">${intensityFlavor(intensity, s.mode)}</p>
@@ -47,15 +49,16 @@
         </div>
         <div>
           <h3>HR goals</h3>
-          <p>For a <strong>Strong</strong> review, beat at least one target without exceeding either. Lower is better.</p>
+          <p>For a <strong>Strong</strong> review, lose fewer soldiers than the all-Balanced force. Lower is better.</p>
           <table><thead><tr><th scope="col">Annual rate</th>${s.turn > 1 ? '<th scope="col">So far</th>' : ""}
-          <th scope="col">Target</th></tr></thead><tbody>
-          ${goalRow("Desertions", "quits")}${goalRow("Casualties", "losses")}</tbody></table>
+          <th scope="col">All-Balanced force</th></tr></thead><tbody>
+          ${goalRow("Soldiers lost", "lost")}${goalRow("Desertions", "quits")}${goalRow("Casualties", "losses")}</tbody></table>
           <details><summary>How HR scores your campaign</summary>
-            Targets come from choosing Balanced Compact every year in this same campaign.
+            The comparison force chose Balanced Compact every year in this same campaign.
+            Soldiers lost counts desertions and casualties together, against each year's starting force.
+            Desertions and casualties show where the losses came from, since most packages cut one and raise the other.
             Rates so far include all years played and can change as fighting intensifies.
-            Each year, desertions count against the starting force and casualties against those who stayed.
-            Match both targets for At benchmark. Exceed one for Mixed or both for Needs improvement.
+            Lose the same share for At benchmark. Lose more but beat one of the two rates for Mixed, or neither for Needs improvement.
           </details>
         </div>
       </div>

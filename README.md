@@ -16,8 +16,8 @@ The game supports a unit on **employee benefits and compensation design**. It wo
 
 ### Two ways to succeed
 
-* **Military mission.** Reach the loot target shown in Year 1 and finish with at least 100 soldiers. The target depends on the campaign drawn and stays fixed for all nine decisions.
-* **HR review.** Desertion and casualty rates are compared with a force that chose Balanced Compact every year in the same campaign. Ratings run from Strong to Needs improvement.
+* **Military mission.** Reach the loot target shown in Year 1 and finish with at least 100 soldiers. To reach it, beat a force that chose Balanced Compact every year in the same campaign. Each year-end report shows how far ahead or behind that force you are.
+* **HR review.** Lose fewer soldiers, to desertion and battle combined, than a force that chose Balanced Compact every year in the same campaign. Ratings run from Strong to Needs improvement.
 
 A student can win the war with a weak HR review, or lose it with a strong one. Asking students to explain the gap between their two verdicts makes a good discussion prompt.
 

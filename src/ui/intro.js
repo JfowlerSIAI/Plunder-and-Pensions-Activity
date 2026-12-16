@@ -25,13 +25,14 @@
       </p>
       <h3>Two ways to succeed</h3>
       <p><strong>Military mission.</strong> Reach the loot target shown in Year 1
-        and finish with at least ${PP.MIN_FORCE} soldiers. The target reflects the campaign
-        you draw and stays fixed for all nine decisions.</p>
+        and finish with at least ${PP.MIN_FORCE} soldiers. To reach it, you need to beat a
+        force that chose Balanced Compact every year in the same campaign. After each year,
+        you'll see how far ahead or behind that force you are.</p>
       <p><strong>HR review.</strong> Compare your desertion and casualty rates with
         a force that chose Balanced Compact every year in the same campaign.
-        Lower at least one rate without raising the other for a Strong review.
-        Matching both earns At benchmark. Missing one goal earns Mixed and
-        missing both earns Needs improvement. You can lose the war and still earn a Strong review.</p>
+        Lose fewer soldiers, to desertion and battle combined, for a Strong review.
+        Losing the same share earns At benchmark. Losing more but beating one of the two rates earns Mixed,
+        and beating neither earns Needs improvement. You can lose the war and still earn a Strong review.</p>
       <h3>What you're learning</h3>
       <ul>
         <li><strong>Self-selection.</strong> Different soldiers want different
