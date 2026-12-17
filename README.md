@@ -29,6 +29,10 @@ The Year 10 recap gives both verdicts and a key takeaway, with charts and a year
 
 An earlier build was audited against WCAG 2.2 Level AA, and against WCAG 2.1 Level AA including 4.1.1 Parsing, and conformed to both. The current interface has passed automated checks and is awaiting revalidation. The full conformance report, with measured contrast ratios and the ADA Title II statement, is in [ACCESSIBILITY.md](ACCESSIBILITY.md).
 
+### Model tests
+
+From the repository root, run `node tests/model-tests.cjs`. No dependencies or browser are required.
+
 ### License and Citation
 
 The source code for this web application is licensed under the [MIT License](LICENSE). You are free to use, modify, and distribute the software.
