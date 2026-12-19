@@ -88,3 +88,26 @@ test('winning the HR comparison does not imply a military win', () => {
   assert.equal(state.hr.rating, 'Strong');
   assert.equal(state.victory, false);
 });
+
+test('reaching the loot target exactly wins the mission even with a Mixed HR review', () => {
+  const packages = ['long-service', ...Array(8).fill('veteran-compact')];
+  const { state } = play('ILIUM-1', packages);
+  const { goals, hr } = state;
+  assert.equal(Math.round(state.loot), goals.loot);
+  assert.ok(PP.totalHeadcount(state) >= 100);
+  assert.equal(state.victory, true);
+
+  assert.ok(hr.lost > goals.lost);
+  assert.ok(hr.quits > goals.quits);
+  assert.ok(hr.losses < goals.losses);
+  assert.equal(hr.rating, 'Mixed');
+});
+
+test('matching the casualty rate does not earn Mixed when desertions and total losses are worse', () => {
+  const { state } = play('ILIUM-1', mixed);
+  const { goals, hr } = state;
+  assert.ok(hr.lost > goals.lost);
+  assert.ok(hr.quits > goals.quits);
+  assert.equal(hr.losses, goals.losses);
+  assert.equal(hr.rating, 'Needs improvement');
+});
